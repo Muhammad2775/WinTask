@@ -1,7 +1,5 @@
-#!/usr/bin/env python3
 """
 Visualizer.py
--------------------------------------------------------------------------------
 Offline validation and visualization for WinTask benchmark output.
 
 Inputs are the C++-generated BenchmarkResults.csv and BenchmarkSummary.csv.
@@ -32,7 +30,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-
 RESULT_COLUMNS = (
     "RunID", "JobID", "PriorityClass", "Severity", "JobType", "Urgency",
     "Status", "IngressElapsedMicroseconds", "CompletionElapsedMicroseconds",
@@ -59,10 +56,8 @@ QUEUES = ("High", "Medium", "Low")
 JOB_TYPES = {"VALIDATE_SESSION", "TELEMETRY_LOG", "COMPUTE_SIGN"}
 TERMINAL_STATUSES = {"Completed", "Failed"}
 
-
 class ValidationError(RuntimeError):
     """Raised when the source CSVs cannot represent a valid completed run."""
-
 
 def _read_csv(path: Path, required_columns: tuple[str, ...]) -> list[dict[str, str]]:
     if not path.is_file():
@@ -87,7 +82,6 @@ def _read_csv(path: Path, required_columns: tuple[str, ...]) -> list[dict[str, s
             )
     return rows
 
-
 def _integer(row: dict[str, str], field: str, context: str, *, blank_ok: bool = False) -> int | None:
     raw = row.get(field, "")
     if raw is None or raw.strip() == "":
@@ -99,7 +93,6 @@ def _integer(row: dict[str, str], field: str, context: str, *, blank_ok: bool = 
     except (TypeError, ValueError) as exc:
         raise ValidationError(f"{context}: {field} is not an integer: {raw!r}") from exc
     return value
-
 
 def _number(row: dict[str, str], field: str, context: str, *, blank_ok: bool = False) -> float | None:
     raw = row.get(field, "")
@@ -115,12 +108,10 @@ def _number(row: dict[str, str], field: str, context: str, *, blank_ok: bool = F
         raise ValidationError(f"{context}: {field} must be finite")
     return value
 
-
 def _nearest_rank(samples: list[float], percentile: float) -> float:
     ordered = sorted(samples)
     rank = max(1, math.ceil(percentile * len(ordered)))
     return ordered[rank - 1]
-
 
 def _latency_statistics(samples: list[float]) -> dict[str, Any]:
     if not samples:
@@ -144,7 +135,6 @@ def _latency_statistics(samples: list[float]) -> dict[str, Any]:
         "P99Microseconds": _nearest_rank(samples, 0.99),
         "MaxLatencyMicroseconds": max(samples),
     }
-
 
 def validate_inputs(results: list[dict[str, str]],
                     summaries: list[dict[str, str]]) -> tuple[str, dict[str, dict[str, Any]]]:
@@ -354,9 +344,7 @@ def validate_inputs(results: list[dict[str, str]],
             raise ValidationError(f"{queue}: successful per-request rows do not equal Completed")
         if failed_counts[queue] != parsed[queue]["Failed"]:
             raise ValidationError(f"{queue}: failed per-request rows do not equal Failed")
-
     return run_id, parsed
-
 
 def write_percentiles(path: Path, run_id: str,
                       grouped_samples: dict[str, list[float]]) -> dict[str, dict[str, Any]]:
@@ -373,7 +361,6 @@ def write_percentiles(path: Path, run_id: str,
         writer.writeheader()
         writer.writerows(output_rows)
     return stats_by_scope
-
 
 def create_charts(results: list[dict[str, str]],
                   summaries: dict[str, dict[str, Any]],
@@ -460,10 +447,27 @@ def create_charts(results: list[dict[str, str]],
     peaks = [summaries[queue]["PeakOccupancy"] for queue in QUEUES]
     utilization = [(peak / capacity * 100.0) if capacity else 0.0
                    for peak, capacity in zip(peaks, capacities)]
-    occupancy_ax.bar(QUEUES, utilization)
-    occupancy_ax.set_ylim(0, max(100.0, max(utilization, default=0.0) * 1.1))
-    occupancy_ax.set_ylabel("Peak occupancy (% of queue capacity)")
-    occupancy_ax.set_title("Peak queue occupancy")
+
+    # Plot occupied-slot counts so low utilization remains visible. The former
+    # fixed 0-100% axis hid the bars when peak occupancy was below 0.1%.
+    occupancy_ax.bar(QUEUES, peaks)
+    occupancy_upper = max(1.0, max(peaks, default=0) * 1.20)
+    occupancy_ax.set_ylim(0, occupancy_upper)
+    occupancy_ax.set_ylabel("Peak occupied slots")
+    capacity_label = ", ".join(
+        f"{queue}: {capacity:,}" for queue, capacity in zip(QUEUES, capacities)
+    )
+    occupancy_ax.set_title(f"Peak queue occupancy (capacity — {capacity_label})")
+    for index, (peak, percentage) in enumerate(zip(peaks, utilization)):
+        occupancy_ax.annotate(
+            f"{peak:,} ({percentage:.3f}%)",
+            (index, peak),
+            xytext=(0, 4),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=8,
+        )
     occupancy_ax.grid(axis="y", alpha=0.25)
 
     x = list(range(len(QUEUES)))
@@ -488,7 +492,6 @@ def create_charts(results: list[dict[str, str]],
     fig.tight_layout()
     fig.savefig(output_dir / "QueueUtilizationAndAccounting.png", dpi=160)
     plt.close(fig)
-
 
 def run(results_path: Path, summary_path: Path, output_dir: Path,
         bin_width_us: float) -> int:
@@ -527,7 +530,6 @@ def run(results_path: Path, summary_path: Path, output_dir: Path,
     print(f"Wrote percentile data and four charts to: {output_dir.resolve()}")
     return 0
 
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate and visualize WinTask benchmark CSV files.")
     parser.add_argument("--results", type=Path, default=Path("BenchmarkResults.csv"),
@@ -544,7 +546,6 @@ def main() -> int:
     except (ValidationError, OSError, csv.Error) as exc:
         print(f"Visualizer validation failed: {exc}", file=sys.stderr)
         return 2
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
