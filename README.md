@@ -69,9 +69,9 @@ The SPSC queues use explicit C++ acquire/release synchronization for request pub
 
 The proof of concept includes three controlled job types:
 
-- `VALIDATE_SESSION` — deterministic synthetic session-validation work.
-- `TELEMETRY_LOG` — bounded synthetic telemetry-processing work.
-- `COMPUTE_SIGN` — deterministic bit-mixing and rotation work over a 64-bit input.
+- `VALIDATE_SESSION`: Deterministic synthetic session-validation work.
+- `TELEMETRY_LOG`: Bounded synthetic telemetry-processing work.
+- `COMPUTE_SIGN`: Deterministic bit-mixing and rotation work over a 64-bit input.
 
 These handlers provide representative processing workloads. The signature transformation is not cryptographic verification and does not provide security or authentication. Ingress timestamps are captured using the Windows high-resolution performance counter. Per-consumer diagnostics storage is preallocated and isolated by consumer. 
 
@@ -131,7 +131,7 @@ The interface coordinates the selected operation; request ingestion, queue manag
 - Windows 10/11 x64.
 - A processor and operating-system configuration compatible with the project's AVX2 benchmark path.
 - Sufficient available memory for the 40 MiB queue storage and additional runtime/diagnostics allocations (8GB).
-- Python 3.15 and Matplotlib for offline execution of `Visualizer.py`.
+- Python 3.14 or above and Matplotlib for offline execution of `Visualizer.py`.
 - A CPU topology that supports the configured thread-affinity arrangement on the project machine (At least a 6 Core CPU).
 
 The target machine's processor model, logical-processor mapping, Windows build and available memory should be recorded with benchmark results.
@@ -162,19 +162,18 @@ After the C++ benchmark finishes, run `Visualizer.py` manually from the location
 ## Visualization
 
 `Visualizer.py` is an essential project component for offline benchmark analysis. It consumes:
-
-- `BenchmarkResults.csv` — one terminal result record for each accepted request.
-- `BenchmarkSummary.csv` — four scope rows (`Overall`, `High`, `Medium`, `Low`) containing request accounting, queue capacity/peak occupancy, run durations and environment metadata.
+- `BenchmarkResults.csv`: One terminal result record for each accepted request.
+- `BenchmarkSummary.csv`: Four scope rows (`Overall`, `High`, `Medium`, `Low`) containing request accounting, queue capacity/peak occupancy, run durations and environment metadata.
 
 The script validates matching run IDs, required columns, numeric values, record counts and request-accounting consistency before producing charts. It calculates minimum, mean, P50, P90, P95, P99 and maximum end-to-end latency for successful (`Completed`) requests, separately for High, Medium and Low, plus an Overall distribution. Percentiles use the nearest-rank method. A scope with no successful samples is reported as unavailable, not as zero.
 
 The derived file and charts are written to `Visualizations/`:
 
-- `LatencyPercentiles.csv` — one row each for Overall, High, Medium and Low, with sample count, minimum, mean, P50, P90, P95, P99 and maximum latency in microseconds.
-- `QueueLatencyPercentiles.png` — P50/P90/P95/P99 comparison by priority queue.
-- `LatencyDistribution.png` — latency distribution comparison, with outliers where practical.
-- `CompletionTimeline.png` — successful completion counts/rates over elapsed time windows.
-- `QueueUtilizationAndAccounting.png` — peak queue occupancy/utilization and request accounting.
+- `LatencyPercentiles.csv`: One row each for Overall, High, Medium and Low, with sample count, minimum, mean, P50, P90, P95, P99 and maximum latency in microseconds.
+- `QueueLatencyPercentiles.png`: PP50/P90/P95/P99 comparison by priority queue.
+- `LatencyDistribution.png`: Latency distribution comparison, with outliers where practical.
+- `CompletionTimeline.png`: Successful completion counts/rates over elapsed time windows.
+- `QueueUtilizationAndAccounting.png`: Peak queue occupancy/utilization and request accounting.
 
 The timeline chart is a time-series view; the authoritative completed-throughput metric remains successful completions divided by total measurement duration. Python visualization runs manually after the C++ benchmark and does not participate in the measured request-processing path. Python 3 and Matplotlib are required; the exact installed versions should be recorded for reproducibility.
 
