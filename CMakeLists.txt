@@ -1,7 +1,7 @@
 # WinTask: CMake Build Configuration
 # Builds exactly one C++ executable from WinTask.cpp. The remaining C++ files are headers included by that translation unit; they are listed for IDE visibility but are not separate compilation units or build targets. 
 # The validator and benchmark are runtime menu operations in WinTask.exe. Visualizer.py is a separate offline Python utility and is intentionally not copied, compiled, or required during CMake configuration/build. 
-# Authoritative Windows toolchain: 64-bit Clang-cl 23.1.5+ with the Microsoft STL and Visual Studio 2026 Build Tools where C++26 is mandatory.
+# Authoritative Windows toolchain: 64-bit Clang-cl 23.1.0+ with the Microsoft STL and Visual Studio 2026 Build Tools where C++26 is mandatory.
 
 cmake_minimum_required(VERSION 4.3.2)
 
@@ -46,9 +46,9 @@ if(WIN32)
         )
     endif()
 
-    if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS "23.1.5")
+    if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS "23.1.0")
         message(FATAL_ERROR
-            "WinTask requires Clang 23.1.5 or newer; detected "
+            "WinTask requires Clang 23.1.0 or newer; detected "
             "${CMAKE_CXX_COMPILER_VERSION}."
         )
     endif()
